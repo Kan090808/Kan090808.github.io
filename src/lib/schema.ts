@@ -1,16 +1,21 @@
 import { isValidSlug, SLUG_ERROR } from './slug';
+import type { Locale } from './i18n';
 
 export type ProfileLink = { label: string; url: string };
 
-export type Profile = {
+export type ProfileTranslation = {
   name: string;
   tagline: string;
-  avatar: string;
   bio: string;
+};
+
+export type Profile = {
+  translations: Record<Locale, ProfileTranslation>;
+  avatar: string;
   links: ProfileLink[];
 };
 
-export type RecCategory = { id: string; label: string };
+export type RecCategory = { id: string; label: Record<Locale, string> };
 
 export type RecItem = {
   id: string;
@@ -121,13 +126,21 @@ function asString(value: unknown): string {
 export function normalizeProfile(raw: unknown): Profile | null {
   if (!raw || typeof raw !== 'object') return null;
   const record = raw as Record<string, unknown>;
-  const name = asString(record.name).trim();
-  if (!name) return null;
+  const source = record.translations as Record<string, unknown> | undefined;
+  const translations = {} as Profile['translations'];
+  for (const locale of ['en', 'zh-Hant'] as const) {
+    const entry = source?.[locale] as Record<string, unknown> | undefined;
+    const name = asString(entry?.name).trim();
+    if (!name) return null;
+    translations[locale] = {
+      name,
+      tagline: asString(entry?.tagline).trim(),
+      bio: asString(entry?.bio)
+    };
+  }
   return {
-    name,
-    tagline: asString(record.tagline).trim(),
+    translations,
     avatar: asString(record.avatar).trim(),
-    bio: asString(record.bio),
     links: Array.isArray(record.links)
       ? record.links.map((entry) => {
           if (!entry || typeof entry !== 'object') return { label: '', url: '' };
@@ -155,8 +168,9 @@ export function normalizeRecommendations(raw: unknown): Recommendations {
     for (const entry of record.categories) {
       if (!entry || typeof entry !== 'object') continue;
       const id = asString((entry as RecCategory).id).trim();
-      const label = asString((entry as RecCategory).label).trim();
-      if (!id || !label || seenCategory.has(id)) continue;
+      const source = (entry as RecCategory).label;
+      const label = { en: asString(source?.en).trim(), 'zh-Hant': asString(source?.['zh-Hant']).trim() };
+      if (!id || !label.en || !label['zh-Hant'] || seenCategory.has(id)) continue;
       seenCategory.add(id);
       categories.push({ id, label });
     }
@@ -195,7 +209,7 @@ export function validateRecommendationsWrite(
     if (!isValidSlug(category.id)) {
       return { ok: false, error: `分類代號${SLUG_ERROR.replace('網址代稱', '')}` };
     }
-    if (!category.label.trim()) return { ok: false, error: '請填寫分類名稱' };
+    if (!category.label.en || !category.label['zh-Hant']) return { ok: false, error: '請填寫中英文分類名稱' };
   }
   for (const item of recommendations.items) {
     if (!item.title.trim()) return { ok: false, error: '請填寫項目標題' };

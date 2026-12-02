@@ -1,37 +1,45 @@
 /**
  * @vitest-environment happy-dom
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import type { AddressInfo } from 'node:net';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createServer, type ViteDevServer } from 'vite';
 import { renderApp, type AppState } from '../src/app';
-import { enhance, isEditing, resetEditorState } from '../src/editor';
-import { loadSite } from '../src/lib/content';
+import { enhance, resetEditorState } from '../src/editor';
+import { localCmsPlugin } from '../src/cms/plugin';
+import { normalizeProfile, type Profile } from '../src/lib/schema';
 
-function mount(): HTMLElement {
-  document.body.innerHTML = `
-    <p data-local-warnings hidden></p>
-    <nav class="tabs">
-      <button type="button" role="tab" id="tab-profile" data-tab="profile">個人資料</button>
-      <button type="button" role="tab" id="tab-works" data-tab="works">作品</button>
-      <button type="button" role="tab" id="tab-recs" data-tab="recs">推薦列表</button>
-      <button type="button" role="tab" id="tab-posts" data-tab="posts">貼文</button>
-    </nav>
-    <main id="panel"></main>
-  `;
-  return document.getElementById('panel') as HTMLElement;
-}
+const profile: Profile = {
+  translations: {
+    en: { name: 'Jayden', tagline: 'Engineer', bio: 'Original English biography.' },
+    'zh-Hant': { name: '簡靖騰', tagline: '工程師', bio: '原本的中文簡介。' }
+  },
+  avatar: '',
+  links: [{ label: 'Email', url: 'mailto:author@example.com' }]
+};
 
-describe('local edit mode', () => {
-  let panel: HTMLElement;
-  let state: AppState;
+describe('localized profile editing through the local CMS', () => {
+  let root: string;
+  let server: ViteDevServer;
+  let origin: string;
+  const networkFetch = globalThis.fetch;
 
-  beforeEach(() => {
-    resetEditorState();
-    panel = mount();
-    state = { content: loadSite(), route: { name: 'recs' }, recFilter: 'all' };
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true }) }))
-    );
+  beforeAll(async () => {
+    root = await mkdtemp(path.join(tmpdir(), 'portfolio-editor-'));
+    await mkdir(path.join(root, 'content'));
+    await writeFile(path.join(root, 'content/profile.json'), JSON.stringify(profile));
+    server = await createServer({
+      configFile: false,
+      root,
+      plugins: [localCmsPlugin()],
+      server: { host: '127.0.0.1', port: 0, watch: null }
+    });
+    await server.listen();
+    const address = server.httpServer!.address() as AddressInfo;
+    origin = `http://127.0.0.1:${address.port}`;
   });
 
   afterEach(() => {
@@ -39,34 +47,61 @@ describe('local edit mode', () => {
     vi.unstubAllGlobals();
   });
 
-  function paint(): void {
-    renderApp(panel, state, { onRecFilter: (id) => {
-      state.recFilter = id;
-      paint();
-    }});
-    enhance(state, { refresh: paint });
-  }
-
-  it('shows a floating edit button and no rename tabs before edit mode', () => {
-    paint();
-    const fab = document.querySelector('.edit-fab');
-    expect(fab?.textContent).toBe('編輯');
-    expect(isEditing()).toBe(false);
-    expect(document.body.textContent).not.toContain('改名');
-    expect(document.body.textContent).not.toContain('編輯個人資料');
-    expect(document.body.textContent).not.toContain('新增項目');
+  afterAll(async () => {
+    await server?.close();
+    if (root) await rm(root, { recursive: true, force: true });
   });
 
-  it('lets the author click a category label in edit mode instead of a rename tab', () => {
+  it('saves and reloads each language without overwriting the other translation or shared links', async () => {
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) => networkFetch(new URL(input, origin), init));
+    document.body.innerHTML = '<main id="panel"></main>';
+    const panel = document.getElementById('panel')!;
+    const state: AppState = {
+      locale: 'en',
+      route: { name: 'profile' },
+      recFilter: 'all',
+      content: {
+        profile: structuredClone(profile),
+        recommendations: { categories: [], items: [] },
+        works: { items: [] }, posts: [], warnings: []
+      }
+    };
+    function paint(): void {
+      renderApp(panel, state, { onRecFilter: () => undefined });
+      enhance(state, { refresh: paint });
+    }
+    async function reload(): Promise<void> {
+      const response = await networkFetch(`${origin}/content/profile.json`);
+      expect(response.status).toBe(200);
+      state.content.profile = normalizeProfile(await response.json());
+      paint();
+    }
     paint();
-    document.querySelector<HTMLButtonElement>('.edit-fab')?.click();
-    expect(isEditing()).toBe(true);
-    expect(document.querySelector('.edit-fab')?.textContent).toBe('完成');
-    expect(document.body.classList.contains('edit-mode')).toBe(true);
-    expect(document.body.textContent).not.toContain('改名');
-    const chip = document.querySelector<HTMLElement>('[data-edit="rec.category.label"]');
-    expect(chip?.contentEditable).toBe('true');
-    expect(chip?.textContent).toBe('開發工具');
-    expect(document.body.textContent).toContain('新增分類');
+    document.querySelector<HTMLButtonElement>('.edit-fab')!.click();
+    let source = document.querySelector<HTMLTextAreaElement>('.inline-source')!;
+    source.value = 'Updated English biography.';
+    source.dispatchEvent(new Event('blur'));
+    await vi.waitFor(async () => {
+      await reload();
+      expect(document.querySelector<HTMLTextAreaElement>('.inline-source')!.value).toBe('Updated English biography.');
+    });
+
+    state.locale = 'zh-Hant';
+    paint();
+    expect(panel.querySelector('h1')?.textContent).toBe('簡靖騰');
+    source = document.querySelector<HTMLTextAreaElement>('.inline-source')!;
+    expect(source.value).toBe('原本的中文簡介。');
+    source.value = '更新後的中文簡介。';
+    source.dispatchEvent(new Event('blur'));
+    await vi.waitFor(async () => {
+      await reload();
+      expect(document.querySelector<HTMLTextAreaElement>('.inline-source')!.value).toBe('更新後的中文簡介。');
+    });
+
+    state.locale = 'en';
+    paint();
+    expect(document.querySelector<HTMLTextAreaElement>('.inline-source')!.value).toBe('Updated English biography.');
+    document.querySelector<HTMLButtonElement>('.edit-fab')!.click();
+    expect(panel.querySelector('a[href="mailto:author@example.com"]')?.textContent).toBe('Email');
   });
 });

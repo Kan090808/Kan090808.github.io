@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -16,18 +16,21 @@
       <div class="mast">
         <p class="local-badge" data-local-badge hidden></p>
         <p class="local-warnings" data-local-warnings hidden></p>
-        <nav class="tabs" role="tablist" aria-label="主要分頁">
+        <button type="button" id="language-toggle" class="language-toggle" lang="zh-Hant">
+          繁體中文
+        </button>
+        <nav class="tabs" role="tablist" aria-label="Main navigation">
           <button type="button" role="tab" id="tab-profile" aria-controls="panel" data-tab="profile">
-            個人資料
+            Profile
           </button>
           <button type="button" role="tab" id="tab-works" aria-controls="panel" data-tab="works" hidden>
-            作品
+            Projects
           </button>
           <button type="button" role="tab" id="tab-recs" aria-controls="panel" data-tab="recs">
-            推薦列表
+            Recommendations
           </button>
           <button type="button" role="tab" id="tab-posts" aria-controls="panel" data-tab="posts" hidden>
-            貼文
+            Posts
           </button>
         </nav>
       </div>

@@ -11,10 +11,12 @@ import {
   type WorkItem
 } from './lib/schema';
 import type { Route } from './lib/routes';
-import { routeToHash } from './lib/routes';
+import { parseHash, routeToHash } from './lib/routes';
+import { messages, type Locale } from './lib/i18n';
 
 export type AppState = {
   content: SiteContent;
+  locale: Locale;
   route: Route;
   recFilter: string;
 };
@@ -24,6 +26,61 @@ export type AppHandlers = {
 };
 
 const TAB_IDS = ['profile', 'recs'] as const;
+
+export function mountApp(
+  panel: HTMLElement,
+  content: SiteContent,
+  afterRender?: (state: AppState, refresh: () => void) => void
+): () => void {
+  let locale: Locale = 'en';
+  try {
+    if (localStorage.getItem('site-language') === 'zh-Hant') locale = 'zh-Hant';
+  } catch {
+    // Storage may be unavailable; the page still opens in English.
+  }
+  const state: AppState = {
+    content,
+    locale,
+    route: parseHash(location.hash).route,
+    recFilter: 'all'
+  };
+  const languageToggle = document.getElementById('language-toggle') as HTMLButtonElement | null;
+  function paint(): void {
+    const parsed = parseHash(location.hash);
+    if (parsed.redirected && location.hash !== parsed.canonical) {
+      history.replaceState(null, '', parsed.canonical);
+    }
+    state.route = parsed.route;
+    if (state.route.name !== 'recs') state.recFilter = 'all';
+    if (languageToggle) {
+      languageToggle.textContent = state.locale === 'en' ? '繁體中文' : 'English';
+      languageToggle.lang = state.locale === 'en' ? 'zh-Hant' : 'en';
+    }
+    renderApp(panel, state, {
+      onRecFilter: (id) => {
+        state.recFilter = id;
+        paint();
+      }
+    });
+    afterRender?.(state, paint);
+  }
+  function changeLanguage(): void {
+    state.locale = state.locale === 'en' ? 'zh-Hant' : 'en';
+    try {
+      localStorage.setItem('site-language', state.locale);
+    } catch {
+      // A blocked preference store must not prevent language switching.
+    }
+    paint();
+  }
+  languageToggle?.addEventListener('click', changeLanguage);
+  window.addEventListener('hashchange', paint);
+  paint();
+  return () => {
+    languageToggle?.removeEventListener('click', changeLanguage);
+    window.removeEventListener('hashchange', paint);
+  };
+}
 
 export function syncTabs(route: Route): void {
   const selected = route.name;
@@ -68,14 +125,21 @@ export function bindTabList(): void {
 }
 
 export function renderApp(panel: HTMLElement, state: AppState, handlers: AppHandlers): void {
+  const text = messages(state.locale);
+  document.documentElement.lang = state.locale;
+  document.querySelector('.tabs')?.setAttribute('aria-label', text.navigation);
+  for (const name of ['profile', 'works', 'recs', 'posts'] as const) {
+    const tab = document.querySelector(`[data-tab="${name}"]`);
+    if (tab) tab.textContent = text[name];
+  }
   syncTabs(state.route);
   panel.replaceChildren();
   if (state.route.name === 'profile') {
-    panel.append(renderProfile(state.content));
+    panel.append(renderProfile(state.content, state.locale));
     return;
   }
   if (state.route.name === 'works') {
-    panel.append(renderWorks(state.content));
+    panel.append(renderWorks(state.content, state.locale));
     return;
   }
   if (state.route.name === 'recs') {
@@ -86,42 +150,44 @@ export function renderApp(panel: HTMLElement, state: AppState, handlers: AppHand
     panel.append(renderPostDetail(state));
     return;
   }
-  panel.append(renderPostList(state.content));
+  panel.append(renderPostList(state.content, state.locale));
 }
 
-function renderProfile(content: SiteContent): HTMLElement {
+function renderProfile(content: SiteContent, locale: Locale): HTMLElement {
   const profile = content.profile;
+  const text = messages(locale);
   if (!profile) {
     return h(
       'div',
       { class: 'profile', 'data-profile-empty': 'true' },
-      h('p', { class: 'empty' }, '這是一份個人網站，目前還沒有公開的個人資料。')
+      h('p', { class: 'empty' }, text.emptyProfile)
     );
   }
+  const translation = profile.translations[locale];
   const root = h(
     'article',
     { class: 'profile' },
-    h('h1', { 'data-edit': 'profile.name' }, profile.name)
+    h('h1', { 'data-edit': 'profile.name' }, translation.name)
   );
-  if (profile.tagline) {
-    root.append(h('p', { class: 'tagline', 'data-edit': 'profile.tagline' }, profile.tagline));
+  if (translation.tagline) {
+    root.append(h('p', { class: 'tagline', 'data-edit': 'profile.tagline' }, translation.tagline));
   }
   if (isUsableAvatar(profile.avatar)) {
     root.append(
       h('img', {
         class: 'avatar',
         src: avatarSrc(profile.avatar),
-        alt: `${profile.name} 的頭像`,
+        alt: `${translation.name} — ${text.avatar}`,
         width: '96',
         height: '96',
         'data-edit': 'profile.avatar'
       })
     );
   }
-  if (profile.bio.trim()) {
+  if (translation.bio.trim()) {
     const bio = h('div', { class: 'bio markdown', 'data-edit': 'profile.bio' });
-    bio.dataset.raw = profile.bio;
-    bio.innerHTML = renderMarkdown(profile.bio);
+    bio.dataset.raw = translation.bio;
+    bio.innerHTML = renderMarkdown(translation.bio);
     root.append(bio);
   }
   const links = publicLinks(profile.links);
@@ -157,16 +223,17 @@ function workCardClass(item: WorkItem): string {
   return 'card card--site';
 }
 
-function renderWorks(content: SiteContent): HTMLElement {
+function renderWorks(content: SiteContent, locale: Locale): HTMLElement {
+  const text = messages(locale);
   const root = h(
     'section',
     { 'data-view': 'works' },
-    h('h1', {}, '作品'),
+    h('h1', {}, text.works),
     h('div', { class: 'toolbar', 'data-works-toolbar': 'true' })
   );
   const items = content.works.items;
   if (items.length === 0) {
-    root.append(h('p', { class: 'empty' }, '目前還沒有公開的作品。'));
+    root.append(h('p', { class: 'empty' }, text.emptyWorks));
     return root;
   }
   const list = h('div', { class: 'cards' });
@@ -184,7 +251,7 @@ function renderWorks(content: SiteContent): HTMLElement {
       item.url && isHttpUrl(item.url)
         ? isGithubUrl(item.url)
           ? 'GitHub'
-          : '網站'
+          : text.website
         : '';
     const article = h(
       'article',
@@ -206,19 +273,20 @@ function cardClass(item: RecItem): string {
 
 function renderRecs(state: AppState, handlers: AppHandlers): HTMLElement {
   const { categories, items } = state.content.recommendations;
+  const text = messages(state.locale);
   const root = h(
     'section',
     { 'data-view': 'recs' },
-    h('h1', {}, '推薦列表'),
+    h('h1', {}, text.recs),
     h('div', { class: 'toolbar', 'data-rec-toolbar': 'true' })
   );
 
   if (categories.length === 0 && items.length === 0) {
-    root.append(h('p', { class: 'empty' }, '目前還沒有推薦項目。'));
+    root.append(h('p', { class: 'empty' }, text.emptyRecs));
     return root;
   }
 
-  const filters = h('div', { class: 'filters', role: 'group', 'aria-label': '分類' });
+  const filters = h('div', { class: 'filters', role: 'group', 'aria-label': text.categories });
   filters.append(
     h(
       'button',
@@ -228,7 +296,7 @@ function renderRecs(state: AppState, handlers: AppHandlers): HTMLElement {
         'aria-pressed': state.recFilter === 'all' ? 'true' : 'false',
         onClick: () => handlers.onRecFilter('all')
       },
-      '全部'
+      text.all
     )
   );
   for (const category of categories) {
@@ -243,7 +311,7 @@ function renderRecs(state: AppState, handlers: AppHandlers): HTMLElement {
           'aria-pressed': state.recFilter === category.id ? 'true' : 'false',
           onClick: () => handlers.onRecFilter(category.id)
         },
-        category.label
+        category.label[state.locale]
       )
     );
   }
@@ -253,7 +321,7 @@ function renderRecs(state: AppState, handlers: AppHandlers): HTMLElement {
     state.recFilter === 'all' ? items : items.filter((item) => item.categoryId === state.recFilter);
 
   if (visible.length === 0) {
-    root.append(h('p', { class: 'empty' }, '這個分類目前沒有項目。'));
+    root.append(h('p', { class: 'empty' }, text.emptyCategory));
     return root;
   }
 
@@ -288,15 +356,16 @@ function renderRecs(state: AppState, handlers: AppHandlers): HTMLElement {
   return root;
 }
 
-function renderPostList(content: SiteContent): HTMLElement {
+function renderPostList(content: SiteContent, locale: Locale): HTMLElement {
+  const text = messages(locale);
   const root = h(
     'section',
     { 'data-view': 'posts' },
-    h('h1', {}, '貼文'),
+    h('h1', {}, text.posts),
     h('div', { class: 'toolbar', 'data-post-toolbar': 'true' })
   );
   if (content.posts.length === 0) {
-    root.append(h('p', { class: 'empty' }, '目前還沒有貼文。'));
+    root.append(h('p', { class: 'empty' }, text.emptyPosts));
     return root;
   }
   const list = h('ul', { class: 'post-list' });
@@ -317,15 +386,16 @@ function renderPostList(content: SiteContent): HTMLElement {
 }
 
 function renderPostDetail(state: AppState): HTMLElement {
+  const text = messages(state.locale);
   const slug = state.route.name === 'posts' ? state.route.slug : undefined;
   const post = state.content.posts.find((entry) => entry.slug === slug);
   if (!post) {
     return h(
       'section',
       { 'data-view': 'post-missing' },
-      h('h1', {}, '找不到這篇貼文'),
-      h('p', { class: 'empty' }, '這篇文章不存在，或尚未公開。'),
-      h('p', {}, h('a', { class: 'text-link', href: '#/posts' }, '回到列表'))
+      h('h1', {}, text.missingPost),
+      h('p', { class: 'empty' }, text.missingPostDetail),
+      h('p', {}, h('a', { class: 'text-link', href: '#/posts' }, text.backToPosts))
     );
   }
   const article = h(

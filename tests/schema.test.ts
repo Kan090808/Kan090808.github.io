@@ -10,10 +10,14 @@ import {
 } from '../src/lib/schema';
 
 describe('profile schema', () => {
-  it('requires a name', () => {
-    expect(normalizeProfile({ tagline: 'x' })).toBeNull();
-    expect(validateProfileWrite({ name: '' }).ok).toBe(false);
-    expect(normalizeProfile({ name: 'Kan' })?.name).toBe('Kan');
+  it('requires a name for both languages before accepting a profile write', () => {
+    expect(normalizeProfile({ translations: { en: { name: 'Kan' } } })).toBeNull();
+    expect(validateProfileWrite({
+      translations: { en: { name: 'Kan' }, 'zh-Hant': { name: '' } }
+    }).ok).toBe(false);
+    expect(normalizeProfile({
+      translations: { en: { name: 'Kan' }, 'zh-Hant': { name: '簡' } }
+    })?.translations['zh-Hant'].name).toBe('簡');
   });
 
   it('drops non-http links from the public view', () => {
@@ -35,7 +39,7 @@ describe('profile schema', () => {
 describe('recommendations schema', () => {
   it('rejects a non-http item url on write', () => {
     const result = validateRecommendationsWrite({
-      categories: [{ id: 'dev-tools', label: '開發工具' }],
+      categories: [{ id: 'dev-tools', label: { en: 'Developer tools', 'zh-Hant': '開發工具' } }],
       items: [{ id: 'x', categoryId: 'dev-tools', title: 'X', summary: '', url: 'ftp://x' }]
     });
     expect(result.ok).toBe(false);
@@ -43,7 +47,7 @@ describe('recommendations schema', () => {
 
   it('accepts a url-less item', () => {
     const result = validateRecommendationsWrite({
-      categories: [{ id: 'anime', label: '動漫' }],
+      categories: [{ id: 'anime', label: { en: 'Anime', 'zh-Hant': '動漫' } }],
       items: [{ id: 'y', categoryId: 'anime', title: '孤獨搖滾！', summary: '樂團' }]
     });
     expect(result.ok).toBe(true);

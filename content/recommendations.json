@@ -2,11 +2,11 @@
   "categories": [
     {
       "id": "dev-tools",
-      "label": "開發工具"
+      "label": { "en": "Developer tools", "zh-Hant": "開發工具" }
     },
     {
       "id": "anime",
-      "label": "動漫"
+      "label": { "en": "Anime", "zh-Hant": "動漫" }
     }
   ],
   "items": []

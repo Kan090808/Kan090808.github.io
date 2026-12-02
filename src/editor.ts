@@ -5,6 +5,7 @@ import type { Post } from './lib/posts';
 import type { Profile } from './lib/schema';
 import { isValidDate } from './lib/schema';
 import { isValidSlug, SLUG_ERROR } from './lib/slug';
+import { messages } from './lib/i18n';
 
 export type EditorHost = {
   refresh: () => void;
@@ -37,7 +38,14 @@ function toast(message: string): void {
 
 function ensureProfile(state: AppState): Profile {
   if (!state.content.profile) {
-    state.content.profile = { name: '', tagline: '', avatar: '', bio: '', links: [] };
+    state.content.profile = {
+      translations: {
+        en: { name: '', tagline: '', bio: '' },
+        'zh-Hant': { name: '', tagline: '', bio: '' }
+      },
+      avatar: '',
+      links: []
+    };
   }
   return state.content.profile;
 }
@@ -83,7 +91,7 @@ function enableSource(el: HTMLElement, commit: (value: string) => Promise<void>)
 
 async function saveProfile(state: AppState): Promise<void> {
   const profile = ensureProfile(state);
-  if (!profile.name.trim()) throw new Error('請填寫名稱');
+  if (!profile.translations[state.locale].name.trim()) throw new Error('請填寫名稱');
   await putProfile(profile);
   toast('');
 }
@@ -114,15 +122,16 @@ async function savePost(post: Post): Promise<void> {
 
 function bindProfile(state: AppState): void {
   const profile = ensureProfile(state);
+  const translation = profile.translations[state.locale];
   const root = document.querySelector('.profile');
   if (!root) return;
 
   if (root instanceof HTMLElement && root.dataset.profileEmpty === 'true') {
     root.replaceChildren(
-      h('h1', { 'data-edit': 'profile.name' }, profile.name || '名稱'),
-      h('p', { class: 'tagline', 'data-edit': 'profile.tagline' }, profile.tagline || '一句介紹'),
+      h('h1', { 'data-edit': 'profile.name' }, translation.name || '名稱'),
+      h('p', { class: 'tagline', 'data-edit': 'profile.tagline' }, translation.tagline || '一句介紹'),
       h('p', { class: 'meta', 'data-edit': 'profile.avatar' }, profile.avatar || '頭像網址或 /media/ 路徑'),
-      h('div', { class: 'bio markdown', 'data-edit': 'profile.bio', 'data-raw': profile.bio }, profile.bio || '簡介')
+      h('div', { 'data-edit': 'profile.bio', 'data-raw': translation.bio }, translation.bio || '簡介')
     );
   }
 
@@ -130,19 +139,19 @@ function bindProfile(state: AppState): void {
   if (name) {
     enableText(name, false, async (value) => {
       if (!value) throw new Error('請填寫名稱');
-      profile.name = value;
+      translation.name = value;
       await saveProfile(state);
     });
   }
 
   let tagline = document.querySelector<HTMLElement>('[data-edit="profile.tagline"]');
   if (!tagline && root instanceof HTMLElement) {
-    tagline = h('p', { class: 'tagline', 'data-edit': 'profile.tagline' }, profile.tagline || '一句介紹');
+    tagline = h('p', { class: 'tagline', 'data-edit': 'profile.tagline' }, translation.tagline || '一句介紹');
     name?.after(tagline);
   }
   if (tagline) {
     enableText(tagline, false, async (value) => {
-      profile.tagline = value;
+      translation.tagline = value;
       await saveProfile(state);
     });
   }
@@ -166,11 +175,11 @@ function bindProfile(state: AppState): void {
   let bio = document.querySelector<HTMLElement>('[data-edit="profile.bio"]');
   if (!bio && root instanceof HTMLElement) {
     bio = h('div', { class: 'bio markdown', 'data-edit': 'profile.bio' });
-    bio.dataset.raw = profile.bio;
+    bio.dataset.raw = translation.bio;
     root.append(bio);
   }
   if (bio) enableSource(bio, async (value) => {
-    profile.bio = value;
+    translation.bio = value;
     await saveProfile(state);
   });
 
@@ -219,7 +228,7 @@ function bindRecs(state: AppState): void {
     const addCategory = h('button', { type: 'button', class: 'btn' }, '新增分類');
     const addItem = h('button', { type: 'button', class: 'btn btn-primary' }, '新增項目');
     addCategory.addEventListener('click', () => {
-      recs.categories.push({ id: `cat-${Date.now().toString(36)}`, label: '新分類' });
+      recs.categories.push({ id: `cat-${Date.now().toString(36)}`, label: { en: 'New category', 'zh-Hant': '新分類' } });
       void saveRecs(state).then(() => host?.refresh()).catch((error: Error) => toast(error.message));
     });
     addItem.addEventListener('click', () => {
@@ -249,7 +258,7 @@ function bindRecs(state: AppState): void {
       if (!value) throw new Error('請填寫分類名稱');
       const category = recs.categories.find((entry) => entry.id === chip.dataset.id);
       if (!category) return;
-      category.label = value;
+      category.label[state.locale] = value;
       await saveRecs(state);
     });
   }
@@ -455,9 +464,11 @@ function ensureFab(): HTMLButtonElement {
 export function enhance(state: AppState, nextHost: EditorHost): void {
   host = nextHost;
   const fab = ensureFab();
+  const text = messages(state.locale);
+  fab.setAttribute('aria-label', text.localEdit);
   document.body.classList.toggle('edit-mode', editing);
   fab.setAttribute('aria-pressed', editing ? 'true' : 'false');
-  fab.textContent = editing ? '完成' : '編輯';
+  fab.textContent = editing ? text.done : text.edit;
 
   const warnings = document.querySelector<HTMLElement>('[data-local-warnings]');
   if (warnings) {
