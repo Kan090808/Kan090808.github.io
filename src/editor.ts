@@ -243,7 +243,9 @@ function bindRecs(state: AppState): void {
             ? state.recFilter
             : recs.categories[0].id,
         title: '未命名',
+        titleTranslations: { en: 'Untitled', 'zh-Hant': '未命名' },
         summary: '簡介',
+        summaryTranslations: { en: 'Description', 'zh-Hant': '簡介' },
         url: '',
         image: '',
         tags: []
@@ -271,13 +273,15 @@ function bindRecs(state: AppState): void {
     if (title) {
       enableText(title, false, async (value) => {
         if (!value) throw new Error('請填寫項目標題');
-        item.title = value;
+        if (!item.titleTranslations) item.titleTranslations = { en: item.title, 'zh-Hant': item.title };
+        item.titleTranslations[state.locale] = value;
         await saveRecs(state);
       });
     }
     if (summary) {
       enableText(summary, true, async (value) => {
-        item.summary = value;
+        if (!item.summaryTranslations) item.summaryTranslations = { en: item.summary, 'zh-Hant': item.summary };
+        item.summaryTranslations[state.locale] = value;
         await saveRecs(state);
       });
     }

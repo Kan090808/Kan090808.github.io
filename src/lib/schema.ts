@@ -21,7 +21,9 @@ export type RecItem = {
   id: string;
   categoryId: string;
   title: string;
+  titleTranslations?: Record<Locale, string>;
   summary: string;
+  summaryTranslations?: Record<Locale, string>;
   url: string;
   image: string;
   tags: string[];
@@ -184,14 +186,24 @@ export function normalizeRecommendations(raw: unknown): Recommendations {
       const id = asString(item.id).trim();
       const categoryId = asString(item.categoryId).trim();
       const title = asString(item.title).trim();
+      const sourceTitles = item.titleTranslations as Record<string, unknown> | undefined;
       const summary = asString(item.summary).trim();
+      const sourceTranslations = item.summaryTranslations as Record<string, unknown> | undefined;
       if (!id || !title || seenItem.has(id)) continue;
       seenItem.add(id);
       items.push({
         id,
         categoryId,
         title,
+        titleTranslations: {
+          en: asString(sourceTitles?.en).trim() || title,
+          'zh-Hant': asString(sourceTitles?.['zh-Hant']).trim() || title
+        },
         summary,
+        summaryTranslations: {
+          en: asString(sourceTranslations?.en).trim() || summary,
+          'zh-Hant': asString(sourceTranslations?.['zh-Hant']).trim() || summary
+        },
         url: asString(item.url).trim(),
         image: asString(item.image).trim(),
         tags: Array.isArray(item.tags) ? item.tags.filter((tag): tag is string => typeof tag === 'string') : []

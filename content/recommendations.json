@@ -2,12 +2,218 @@
   "categories": [
     {
       "id": "dev-tools",
-      "label": { "en": "Developer tools", "zh-Hant": "開發工具" }
+      "label": { "en": "Developer Tools", "zh-Hant": "開發工具" }
+    },
+    {
+      "id": "skills",
+      "label": { "en": "Skills", "zh-Hant": "Skills" }
+    },
+    {
+      "id": "personal-tools",
+      "label": { "en": "Personal Tools", "zh-Hant": "個人工具" }
     },
     {
       "id": "anime",
       "label": { "en": "Anime", "zh-Hant": "動漫" }
     }
   ],
-  "items": []
+  "items": [
+    {
+      "id": "openspec",
+      "categoryId": "skills",
+      "title": "OpenSpec",
+      "summary": "以規格文件與變更提案引導 AI 開發代理分階段實作，讓需求和程式變更保持可追蹤。",
+      "summaryTranslations": { "en": "Guides AI coding agents through changes in stages using specs and proposals, keeping requirements and implementation traceable.", "zh-Hant": "以規格文件與變更提案引導 AI 開發代理分階段實作，讓需求和程式變更保持可追蹤。" },
+      "url": "https://github.com/Fission-AI/OpenSpec",
+      "image": "",
+      "tags": ["AI", "Spec-driven development"]
+    },
+    {
+      "id": "i-have-adhd",
+      "categoryId": "skills",
+      "title": "i-have-adhd",
+      "summary": "讓 coding agent 優先給出結論與下一步，減少冗長回覆，方便快速掌握重點。",
+      "summaryTranslations": { "en": "Helps coding agents lead with the answer and next steps, reducing verbose replies so the key points are easy to scan.", "zh-Hant": "讓 coding agent 優先給出結論與下一步，減少冗長回覆，方便快速掌握重點。" },
+      "url": "https://github.com/ayghri/i-have-adhd",
+      "image": "",
+      "tags": ["AI", "Productivity"]
+    },
+    {
+      "id": "ponytail",
+      "categoryId": "skills",
+      "title": "Ponytail",
+      "summary": "引導 coding agent 用最小且足夠的改動完成任務，避免過度設計。",
+      "summaryTranslations": { "en": "Guides coding agents to solve tasks with the smallest sufficient change and avoid overengineering.", "zh-Hant": "引導 coding agent 用最小且足夠的改動完成任務，避免過度設計。" },
+      "url": "https://github.com/DietrichGebert/ponytail",
+      "image": "",
+      "tags": ["AI", "Code quality"]
+    },
+    {
+      "id": "matt-pocock-skills",
+      "categoryId": "skills",
+      "title": "Matt Pocock Skills",
+      "summary": "收集 Matt Pocock 面向真實軟體工程工作的可重用 skills，涵蓋常見開發流程。",
+      "summaryTranslations": { "en": "A collection of reusable agent skills by Matt Pocock for practical software engineering workflows.", "zh-Hant": "收集 Matt Pocock 面向真實軟體工程工作的可重用 skills，涵蓋常見開發流程。" },
+      "url": "https://github.com/mattpocock/skills",
+      "image": "",
+      "tags": ["AI", "Agent skills"]
+    },
+    {
+      "id": "prototype-skill",
+      "categoryId": "skills",
+      "title": "Prototype Skill",
+      "summary": "先建立可丟棄的互動原型來回答一個設計或狀態問題，再決定是否正式實作。",
+      "summaryTranslations": { "en": "Builds a throwaway interactive prototype to answer one design or state question before committing to production implementation.", "zh-Hant": "先建立可丟棄的互動原型來回答一個設計或狀態問題，再決定是否正式實作。" },
+      "url": "https://github.com/mattpocock/skills/tree/main/skills/engineering/prototype",
+      "image": "",
+      "tags": ["AI", "Prototyping"]
+    },
+    {
+      "id": "claude-code",
+      "categoryId": "dev-tools",
+      "title": "Claude Code",
+      "summary": "Anthropic 的代理式程式開發工具，可在終端機中理解程式庫、修改程式並執行開發流程。",
+      "summaryTranslations": { "en": "Anthropic's agentic coding tool works in your terminal to understand codebases, edit code, and run development workflows.", "zh-Hant": "Anthropic 的代理式程式開發工具，可在終端機中理解程式庫、修改程式並執行開發流程。" },
+      "url": "https://claude.com/product/claude-code",
+      "image": "",
+      "tags": ["AI", "Coding agent"]
+    },
+    {
+      "id": "codex",
+      "categoryId": "dev-tools",
+      "title": "Codex",
+      "summary": "OpenAI 的 coding agent，可協助探索程式庫、實作功能、修復問題與檢查變更。",
+      "summaryTranslations": { "en": "OpenAI's coding agent helps explore codebases, implement features, fix issues, and review changes.", "zh-Hant": "OpenAI 的 coding agent，可協助探索程式庫、實作功能、修復問題與檢查變更。" },
+      "url": "https://chatgpt.com/codex/",
+      "image": "",
+      "tags": ["AI", "Coding agent"]
+    },
+    {
+      "id": "opencode",
+      "categoryId": "dev-tools",
+      "title": "OpenCode",
+      "summary": "開源 AI coding agent，支援多種模型與終端機、桌面及 IDE 工作流程。",
+      "summaryTranslations": { "en": "An open-source AI coding agent that supports multiple models and terminal, desktop, and IDE workflows.", "zh-Hant": "開源 AI coding agent，支援多種模型與終端機、桌面及 IDE 工作流程。" },
+      "url": "https://opencode.ai/",
+      "image": "",
+      "tags": ["AI", "Coding agent"]
+    },
+    {
+      "id": "omp",
+      "categoryId": "dev-tools",
+      "title": "Oh My Pi (OMP)",
+      "summary": "以 Pi coding agent 為核心的可擴充終端開發環境，支援自訂工具、擴充與代理工作流程。",
+      "summaryTranslations": { "en": "An extensible terminal coding environment built around the Pi agent, with custom tools, extensions, and agent workflows.", "zh-Hant": "以 Pi coding agent 為核心的可擴充終端開發環境，支援自訂工具、擴充與代理工作流程。" },
+      "url": "https://omp.sh/",
+      "image": "",
+      "tags": ["AI", "Coding agent"]
+    },
+    {
+      "id": "orca",
+      "categoryId": "dev-tools",
+      "title": "Orca",
+      "summary": "整合多個 coding agent 的桌面工作台，可管理專案、代理工作與日常自動化。",
+      "summaryTranslations": { "en": "A desktop workspace for coordinating coding agents, projects, agent tasks, and everyday automation.", "zh-Hant": "整合多個 coding agent 的桌面工作台，可管理專案、代理工作與日常自動化。" },
+      "url": "https://orca.dev/",
+      "image": "",
+      "tags": ["AI", "Agent workspace"]
+    },
+    {
+      "id": "tailscale",
+      "categoryId": "dev-tools",
+      "title": "Tailscale",
+      "summary": "建立加密的私人網路，讓自己的裝置與服務安全地互相連線。",
+      "summaryTranslations": { "en": "Creates a private encrypted network so your devices and services can connect securely from anywhere.", "zh-Hant": "建立加密的私人網路，讓自己的裝置與服務安全地互相連線。" },
+      "url": "https://tailscale.com/",
+      "image": "",
+      "tags": ["Networking", "Security"]
+    },
+    {
+      "id": "localsend",
+      "categoryId": "personal-tools",
+      "title": "LocalSend",
+      "summary": "在同一個區域網路內，跨裝置安全傳送檔案與文字，不需網際網路或帳號。",
+      "summaryTranslations": { "en": "Securely sends files and text between nearby devices over a local network, without internet access or an account.", "zh-Hant": "在同一個區域網路內，跨裝置安全傳送檔案與文字，不需網際網路或帳號。" },
+      "url": "https://localsend.org/",
+      "image": "",
+      "tags": ["File sharing", "Privacy"]
+    },
+    {
+      "id": "attack-on-titan",
+      "categoryId": "anime",
+      "title": "進擊的巨人",
+      "titleTranslations": { "en": "Attack on Titan", "zh-Hant": "進擊的巨人" },
+      "summary": "人類在高牆之內對抗巨人的生存故事，逐步揭開世界與自由的真相。",
+      "summaryTranslations": { "en": "Humanity fights for survival behind towering walls as the truth about their world and freedom slowly unfolds.", "zh-Hant": "人類在高牆之內對抗巨人的生存故事，逐步揭開世界與自由的真相。" },
+      "url": "",
+      "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx16498-buvcRTBx4NSm.jpg",
+      "tags": []
+    },
+    {
+      "id": "naruto",
+      "categoryId": "anime",
+      "title": "火影忍者",
+      "titleTranslations": { "en": "Naruto", "zh-Hant": "火影忍者" },
+      "summary": "鳴人追尋成為村中最強忍者的道路，並在友情、努力與冒險中成長。",
+      "summaryTranslations": { "en": "Naruto pursues his dream of becoming the village's greatest ninja, growing through friendship, hard work, and adventure.", "zh-Hant": "鳴人追尋成為村中最強忍者的道路，並在友情、努力與冒險中成長。" },
+      "url": "",
+      "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20-dE6UHbFFg1A5.jpg",
+      "tags": []
+    },
+    {
+      "id": "fullmetal-alchemist-brotherhood",
+      "categoryId": "anime",
+      "title": "鋼之煉金術師",
+      "titleTranslations": { "en": "Fullmetal Alchemist: Brotherhood", "zh-Hant": "鋼之煉金術師" },
+      "summary": "愛德華與阿爾馮斯踏上尋找恢復身體方法的旅程，探索煉金術的代價與人性。",
+      "summaryTranslations": { "en": "Edward and Alphonse search for a way to restore their bodies while confronting the cost of alchemy and the meaning of humanity.", "zh-Hant": "愛德華與阿爾馮斯踏上尋找恢復身體方法的旅程，探索煉金術的代價與人性。" },
+      "url": "",
+      "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx5114-nSWCgQlmOMtj.jpg",
+      "tags": []
+    },
+    {
+      "id": "dandadan",
+      "categoryId": "anime",
+      "title": "膽大黨",
+      "titleTranslations": { "en": "DAN DA DAN", "zh-Hant": "膽大黨" },
+      "summary": "相信幽靈與外星人的兩名高中生捲入超自然事件，展開又怪又熱血的冒險。",
+      "summaryTranslations": { "en": "Two high schoolers with opposing beliefs about ghosts and aliens get swept into bizarre, high-energy supernatural adventures.", "zh-Hant": "相信幽靈與外星人的兩名高中生捲入超自然事件，展開又怪又熱血的冒險。" },
+      "url": "",
+      "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx171018-60q1B6GK2Ghb.jpg",
+      "tags": []
+    },
+    {
+      "id": "made-in-abyss",
+      "categoryId": "anime",
+      "title": "來自深淵",
+      "titleTranslations": { "en": "Made in Abyss", "zh-Hant": "來自深淵" },
+      "summary": "莉可與機器人少年雷格深入巨大深淵，尋找真相並面對層層未知危險。",
+      "summaryTranslations": { "en": "Riko and the robot boy Reg descend into a vast abyss, seeking answers while facing danger at every level.", "zh-Hant": "莉可與機器人少年雷格深入巨大深淵，尋找真相並面對層層未知危險。" },
+      "url": "",
+      "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx97986-TQ7dCgbS3y5s.jpg",
+      "tags": []
+    },
+    {
+      "id": "hunter-x-hunter-2011",
+      "categoryId": "anime",
+      "title": "全職獵人 Hunter x Hunter",
+      "titleTranslations": { "en": "Hunter x Hunter", "zh-Hant": "全職獵人 Hunter x Hunter" },
+      "summary": "小傑踏上成為獵人的旅程，結識夥伴並迎接充滿考驗的冒險。",
+      "summaryTranslations": { "en": "Gon sets out to become a Hunter, making friends and facing challenging adventures along the way.", "zh-Hant": "小傑踏上成為獵人的旅程，結識夥伴並迎接充滿考驗的冒險。" },
+      "url": "",
+      "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx136-gj0bbCpDNrKG.jpg",
+      "tags": []
+    },
+    {
+      "id": "future-diary",
+      "categoryId": "anime",
+      "title": "未來日記",
+      "titleTranslations": { "en": "The Future Diary", "zh-Hant": "未來日記" },
+      "summary": "得到能預知未來的日記後，雪輝被捲入一場攸關生死的競賽。",
+      "summaryTranslations": { "en": "After receiving a diary that predicts the future, Yukiteru is drawn into a deadly survival game.", "zh-Hant": "得到能預知未來的日記後，雪輝被捲入一場攸關生死的競賽。" },
+      "url": "",
+      "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx10620-dUZeNej0W4QN.png",
+      "tags": []
+    }
+  ]
 }

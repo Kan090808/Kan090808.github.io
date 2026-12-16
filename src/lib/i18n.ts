@@ -27,7 +27,7 @@ const zh: typeof en = {
   navigation: '主要分頁',
   profile: '個人資料',
   works: '作品',
-  recs: '推薦列表',
+  recs: '推薦',
   posts: '貼文',
   emptyProfile: '這是一份個人網站，目前還沒有公開的個人資料。',
   avatar: '個人頭像',

@@ -42,7 +42,7 @@ export function mountApp(
     content,
     locale,
     route: parseHash(location.hash).route,
-    recFilter: 'all'
+    recFilter: content.recommendations.categories[0]?.id ?? 'all'
   };
   const languageToggle = document.getElementById('language-toggle') as HTMLButtonElement | null;
   function paint(): void {
@@ -51,7 +51,9 @@ export function mountApp(
       history.replaceState(null, '', parsed.canonical);
     }
     state.route = parsed.route;
-    if (state.route.name !== 'recs') state.recFilter = 'all';
+    if (state.route.name !== 'recs') {
+      state.recFilter = content.recommendations.categories[0]?.id ?? 'all';
+    }
     if (languageToggle) {
       languageToggle.textContent = state.locale === 'en' ? '繁體中文' : 'English';
       languageToggle.lang = state.locale === 'en' ? 'zh-Hant' : 'en';
@@ -287,18 +289,6 @@ function renderRecs(state: AppState, handlers: AppHandlers): HTMLElement {
   }
 
   const filters = h('div', { class: 'filters', role: 'group', 'aria-label': text.categories });
-  filters.append(
-    h(
-      'button',
-      {
-        type: 'button',
-        class: 'chip',
-        'aria-pressed': state.recFilter === 'all' ? 'true' : 'false',
-        onClick: () => handlers.onRecFilter('all')
-      },
-      text.all
-    )
-  );
   for (const category of categories) {
     filters.append(
       h(
@@ -330,7 +320,7 @@ function renderRecs(state: AppState, handlers: AppHandlers): HTMLElement {
     const titleText = h(
       'span',
       { 'data-edit': 'rec.item.title', 'data-id': item.id },
-      item.title
+      item.titleTranslations?.[state.locale] || item.title
     );
     const heading = h('h2', {});
     if (item.url && isHttpUrl(item.url)) {
@@ -344,12 +334,37 @@ function renderRecs(state: AppState, handlers: AppHandlers): HTMLElement {
     } else {
       heading.append(titleText);
     }
+    const linked = Boolean(item.url && isHttpUrl(item.url));
     const article = h(
       'article',
-      { class: cardClass(item), 'data-rec-id': item.id },
-      heading,
-      h('p', { 'data-edit': 'rec.item.summary', 'data-id': item.id }, item.summary)
+      {
+        class: `${cardClass(item)}${item.image ? ' card--with-cover' : ''}${linked ? ' card--linked' : ''}`,
+        'data-rec-id': item.id,
+        ...(linked ? { role: 'link', tabindex: 0, 'data-href': item.url } : {})
+      },
+      h(
+        'div',
+        { class: 'card-content' },
+        heading,
+        item.url && isHttpUrl(item.url)
+          ? h('p', { class: 'meta' }, h('a', { href: item.url, target: '_blank', rel: 'noopener noreferrer' }, item.url))
+          : null,
+        h('p', { 'data-edit': 'rec.item.summary', 'data-id': item.id }, item.summaryTranslations?.[state.locale] || item.summary)
+      ),
+      item.image ? h('img', { class: 'card-cover', src: item.image, alt: `${item.titleTranslations?.[state.locale] || item.title} cover`, loading: 'lazy' }) : null
     );
+    if (linked) {
+      const navigate = (target: EventTarget | null): void => {
+        if (target instanceof Element && target.closest('a, button, [contenteditable="true"]')) return;
+        window.open(item.url, '_blank', 'noopener,noreferrer');
+      };
+      article.addEventListener('click', (event) => navigate(event.target));
+      article.addEventListener('keydown', (event) => {
+        if (event.target !== article || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+        navigate(null);
+      });
+    }
     list.append(article);
   }
   root.append(list);
