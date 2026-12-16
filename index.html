@@ -16,9 +16,13 @@
       <div class="mast">
         <p class="local-badge" data-local-badge hidden></p>
         <p class="local-warnings" data-local-warnings hidden></p>
-        <button type="button" id="language-toggle" class="language-toggle" lang="zh-Hant">
-          繁體中文
-        </button>
+        <div class="site-actions">
+          <button type="button" id="profile-pdf-download" class="language-toggle" hidden>Download profile PDF</button>
+          <button type="button" id="language-toggle" class="language-toggle" lang="zh-Hant">
+            繁體中文
+          </button>
+        </div>
+        <p id="profile-pdf-status" class="local-warnings" role="status" hidden></p>
         <nav class="tabs" role="tablist" aria-label="Main navigation">
           <button type="button" role="tab" id="tab-profile" aria-controls="panel" data-tab="profile">
             Profile

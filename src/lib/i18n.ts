@@ -20,7 +20,10 @@ const en = {
   backToPosts: 'Back to posts',
   edit: 'Edit',
   done: 'Done',
-  localEdit: 'Local editing'
+  localEdit: 'Local editing',
+  downloadProfilePdf: 'Download PDF',
+  preparingPdf: 'Preparing PDF…',
+  pdfDownloadError: 'Could not download the profile PDF. Please try again.'
 };
 
 const zh: typeof en = {
@@ -43,7 +46,10 @@ const zh: typeof en = {
   backToPosts: '回到列表',
   edit: '編輯',
   done: '完成',
-  localEdit: '本機編輯'
+  localEdit: '本機編輯',
+  downloadProfilePdf: '下載 PDF',
+  preparingPdf: '正在準備 PDF…',
+  pdfDownloadError: '無法下載個人資料 PDF，請稍後再試。'
 };
 
 export function messages(locale: Locale): typeof en {

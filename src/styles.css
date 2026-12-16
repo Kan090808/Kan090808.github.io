@@ -57,6 +57,13 @@ body {
   gap: 0.75rem;
 }
 
+.site-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .language-toggle {
   align-self: flex-end;
   min-height: 44px;
@@ -204,6 +211,17 @@ body {
 
 .bio li {
   margin: 0.28rem 0;
+}
+
+.profile h1,
+.profile .tagline,
+.profile .avatar,
+.bio h2,
+.bio h3,
+.bio p,
+.bio li {
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .bio strong {

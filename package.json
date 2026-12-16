@@ -16,5 +16,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.2.2",
     "vitest": "^5.0.0"
+  },
+  "dependencies": {
+    "html2pdf.js": "^0.14.0"
   }
 }

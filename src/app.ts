@@ -45,6 +45,9 @@ export function mountApp(
     recFilter: content.recommendations.categories[0]?.id ?? 'all'
   };
   const languageToggle = document.getElementById('language-toggle') as HTMLButtonElement | null;
+  const profilePdfButton = document.getElementById('profile-pdf-download') as HTMLButtonElement | null;
+  const profilePdfStatus = document.getElementById('profile-pdf-status');
+  let downloadingPdf = false;
   function paint(): void {
     const parsed = parseHash(location.hash);
     if (parsed.redirected && location.hash !== parsed.canonical) {
@@ -57,6 +60,12 @@ export function mountApp(
     if (languageToggle) {
       languageToggle.textContent = state.locale === 'en' ? '繁體中文' : 'English';
       languageToggle.lang = state.locale === 'en' ? 'zh-Hant' : 'en';
+    }
+    const text = messages(state.locale);
+    if (profilePdfButton) {
+      profilePdfButton.hidden = state.route.name !== 'profile' || !state.content.profile;
+      profilePdfButton.disabled = downloadingPdf;
+      profilePdfButton.textContent = downloadingPdf ? text.preparingPdf : text.downloadProfilePdf;
     }
     renderApp(panel, state, {
       onRecFilter: (id) => {
@@ -75,10 +84,72 @@ export function mountApp(
     }
     paint();
   }
+  async function downloadProfilePdf(): Promise<void> {
+    if (downloadingPdf || state.route.name !== 'profile' || !state.content.profile) return;
+    downloadingPdf = true;
+    if (profilePdfStatus) profilePdfStatus.hidden = true;
+    paint();
+    try {
+      await document.fonts.ready;
+      const { default: html2pdf } = await import('html2pdf.js');
+      const width = panel.getBoundingClientRect().width;
+      const worker = html2pdf();
+      const backgroundColor = getComputedStyle(panel).backgroundColor;
+      const pdfOptions = {
+        filename: `profile-${state.locale}.pdf`,
+        margin: 0,
+        image: { type: 'jpeg', quality: 0.96 },
+        enableLinks: true,
+        pagebreak: {
+          mode: ['css', 'legacy'],
+          avoid: ['h1', 'h2', 'h3', 'p', 'li', '.tagline', '.avatar']
+        },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          backgroundColor,
+          windowWidth: Math.ceil(width)
+        },
+        jsPDF: {
+          unit: 'pt',
+          format: [width * 0.75, width * 0.75 * 297 / 210],
+          orientation: 'portrait'
+        }
+      };
+      type Html2PdfOptions = Parameters<typeof worker.set>[0];
+      await worker.set(pdfOptions as unknown as Html2PdfOptions).from(panel);
+      const canvas = await worker.toCanvas().get('canvas');
+      const pagePixelHeight = Math.floor(canvas.width * 297 / 210);
+      const fullPageCanvasHeight = Math.ceil(canvas.height / pagePixelHeight) * pagePixelHeight;
+      if (fullPageCanvasHeight > canvas.height) {
+        const content = document.createElement('canvas');
+        content.width = canvas.width;
+        content.height = canvas.height;
+        content.getContext('2d')?.drawImage(canvas, 0, 0);
+        canvas.height = fullPageCanvasHeight;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Could not prepare PDF page background');
+        context.fillStyle = backgroundColor;
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(content, 0, 0);
+      }
+      await worker.toPdf().save();
+    } catch {
+      if (profilePdfStatus) {
+        profilePdfStatus.textContent = messages(state.locale).pdfDownloadError;
+        profilePdfStatus.hidden = false;
+      }
+    } finally {
+      downloadingPdf = false;
+      paint();
+    }
+  }
+  profilePdfButton?.addEventListener('click', downloadProfilePdf);
   languageToggle?.addEventListener('click', changeLanguage);
   window.addEventListener('hashchange', paint);
   paint();
   return () => {
+    profilePdfButton?.removeEventListener('click', downloadProfilePdf);
     languageToggle?.removeEventListener('click', changeLanguage);
     window.removeEventListener('hashchange', paint);
   };
