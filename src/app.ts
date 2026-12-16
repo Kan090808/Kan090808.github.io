@@ -279,7 +279,6 @@ function renderRecs(state: AppState, handlers: AppHandlers): HTMLElement {
   const root = h(
     'section',
     { 'data-view': 'recs' },
-    h('h1', {}, text.recs),
     h('div', { class: 'toolbar', 'data-rec-toolbar': 'true' })
   );
 
